@@ -76,6 +76,7 @@ test.each([
   mockLanguage = language;
   const { container } = mount();
   const panel = rows(container, '09').at(-5);
+  expect(within(panel).getByRole('link', { name: 'Amélia Estêvão' })).toHaveAttribute('href', '/oradores/amelia-estevao');
   const [aiTalk, stereotaxis, contrast] = panel.querySelector('.schedule-sublist').children;
   expect(Array.from(panel.querySelectorAll('.schedule-sublist .schedule-time'), time => time.textContent))
     .toEqual(['16:15–16:25', '16:25–16:45', '16:45–16:55']);
@@ -129,7 +130,9 @@ test.each([
   const dianaCarvalho = within(mriTalks[1]).getByRole('link', { name: `Diana Carvalho — ${biographyLabel}` });
   expect(dianaCarvalho).toHaveAttribute('href', '/oradores/diana-carvalho');
   expect(dianaCarvalho.querySelector('img')).toHaveAttribute('src', '/speakers/diana-carvalho-2027.jpg');
-  expectSpeakerWithoutBiography(mriTalks[2], 'Célia Antunes', 'CA');
+  const celia = within(mriTalks[2]).getByRole('link', { name: `Célia Antunes — ${biographyLabel}` });
+  expect(celia).toHaveAttribute('href', '/oradores/celia-antunes');
+  expect(celia.querySelector('.schedule-speaker__initials')).toHaveTextContent('CA');
   const ctPanel = rows(container, '09')[9];
   const kristen = within(ctPanel).getByRole('link', { name: `Kristen Burke — ${biographyLabel}` });
   expect(kristen).toHaveAttribute('href', '/oradores/kristen-burke');
