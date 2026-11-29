@@ -72,7 +72,7 @@ const days = [
       ['', null, null, { speakers: [{ id: 'giuseppe-toia' }] }],
       ['', null, null, { speakers: [{ id: 'kristen-burke', showInstitution: true }] }],
     ] }],
-    ['16:15–17:00', 'Painel de Mamografia — Inteligência Artificial, Intervenção e Diagnóstico Avançado', 'Mammography panel — Artificial intelligence, intervention and advanced diagnosis', { children: [
+    ['16:15–17:00', 'Painel de Mamografia — Inteligência Artificial, Intervenção e Diagnóstico Avançado', 'Mammography panel — Artificial intelligence, intervention and advanced diagnosis', { moderators: ['amelia-estevao'], children: [
       ['16:15–16:25', 'IA na Mamografia — Da Investigação à Prática Clínica', 'AI in mammography — From research to clinical practice', { speakers: [{ id: 'rita-santiago', affiliation: { pt: 'Fundação Champalimaud', en: 'Champalimaud Foundation' } }] }],
       ['16:25–16:45', 'Estereotaxia Mamária — Da Técnica Convencional à Biópsia Guiada por Tomossíntese', 'Breast stereotaxis — From conventional technique to tomosynthesis-guided biopsy', { speakers: [
         { id: 'sandra-rodrigues', showInstitution: true }, { id: 'francisca-rodrigues', showInstitution: true }, { id: 'filipa-oliveira', showInstitution: true },

@@ -8,7 +8,6 @@ jest.mock('../context/LanguageContext', () => ({ useLanguage: () => ({ language:
 
 const speakersWithoutBiography = [
   ['Rui Pedro Faria Pais', 'ULS Coimbra', 'rui-pedro-faria-pais'],
-  ['Célia Antunes', 'ULS Coimbra', 'celia-antunes'],
   ['Ricardo Veiga', 'ULS Coimbra', 'ricardo-veiga'],
 ];
 
@@ -27,7 +26,8 @@ test('shows moderators after the invited speakers in the same card grid', () => 
   const cards = within(moderators).getAllByRole('article');
   const speaker = screen.getByRole('heading', { name: 'Fides Schwartz' }).closest('article');
   expect(speaker.compareDocumentPosition(moderators) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(cards).toHaveLength(12);
+  expect(cards).toHaveLength(13);
+  expect(within(moderators).getByRole('link', { name: 'Amélia Estêvão — biografia' })).toHaveAttribute('href', '/oradores/amelia-estevao');
   expect(cards.every(card => card.classList.contains('guest-card'))).toBe(true);
   expect(within(moderators).getByRole('img', { name: 'Samuel Oliveira' })).toBeInTheDocument();
   expect(screen.getAllByRole('heading', { name: 'Samuel Oliveira' })).toHaveLength(1);

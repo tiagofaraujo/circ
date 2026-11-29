@@ -1,4 +1,5 @@
 export const moderators2027 = {
+  'amelia-estevao': { name: 'Amélia Estêvão', speakerId: 'amelia-estevao' },
   'joana-santos': {
     name: 'Joana Santos',
     institution: 'ESTeSC · Universidade Politécnica de Coimbra',

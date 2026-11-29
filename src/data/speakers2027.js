@@ -310,6 +310,18 @@ export const speakers2027 = [
   {
     id: 'celia-antunes', name: 'Célia Antunes', initials: 'CA',
     institution: 'ULS Coimbra',
+    pt: { field: 'Radiologia abdominal e pélvica ginecológica', role: 'Médica Radiologista · Assistente Graduada', bio: [
+      'Célia Antunes é médica radiologista e Assistente Graduada do Serviço de Imagem Médica da ULS Coimbra, com subespecialização em Radiologia Abdominal e Pélvica Ginecológica.',
+      'Desde 2019, participa nas reuniões multidisciplinares de decisão terapêutica de Oncologia Ginecológica Pélvica e de Endometriose da ULS Coimbra. Colabora também, pontualmente, nas reuniões multidisciplinares dedicadas à patologia hepática, biliar e pancreática.',
+      'Integra a equipa de Radiologia de apoio ao programa de Transplantação Hepática, colaborando nas áreas de Radiologia e Ecografia Doppler.',
+      'É autora e coautora de diversas publicações e comunicações científicas apresentadas em congressos e reuniões científicas nacionais e internacionais.',
+    ] },
+    en: { field: 'Abdominal and gynaecological pelvic radiology', role: 'Consultant Radiologist', bio: [
+      'Célia Antunes is a consultant radiologist in the Medical Imaging Department at ULS Coimbra, with subspecialist expertise in abdominal and gynaecological pelvic radiology.',
+      'Since 2019, she has participated in the multidisciplinary treatment-planning meetings for pelvic gynaecological oncology and endometriosis at ULS Coimbra. She also occasionally contributes to multidisciplinary meetings on hepatobiliary and pancreatic disease.',
+      'She is part of the radiology team supporting the liver transplantation programme, contributing in radiology and Doppler ultrasound.',
+      'She has authored and co-authored scientific publications and presentations for national and international congresses and scientific meetings.',
+    ] },
   },
   {
     id: 'rita-baptista', name: 'Rita Baptista', initials: 'RB', image: 'rita-baptista.jpg',
