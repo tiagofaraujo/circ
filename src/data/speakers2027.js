@@ -385,6 +385,22 @@ export const speakers2027 = [
     }
   },
   {
+    id: 'joao-abrantes', name: 'João Abrantes', initials: 'JA', image: 'joao-abrantes.jpg',
+    institution: 'ULS de Trás-os-Montes e Alto Douro',
+    pt: { field: 'Radiologia mamária e inteligência artificial', role: 'Médico Radiologista', bio: [
+      'João Abrantes é médico radiologista, formado pelo Instituto de Ciências Biomédicas Abel Salazar da Universidade do Porto, e detém o Diploma Europeu de Radiologia. Concluiu com distinção o Master of Science em Ciência de Dados e Inteligência Artificial pela Universidade de Londres e realizou um fellowship em Informática Médico-Radiológica no MedStar Georgetown University Hospital.',
+      'Atualmente, exerce funções na Unidade Local de Saúde de Trás-os-Montes e Alto Douro, onde coordena a Unidade da Mama do Serviço de Imagiologia. Coordena também o grupo de trabalho de inteligência artificial da Sociedade Portuguesa de Senologia e a secção de informática médico-radiológica da Sociedade Portuguesa de Radiologia e Medicina Nuclear.',
+      'Paralelamente à atividade clínica, é cofundador e CEO da RadWiz, uma spin-off da Universidade do Porto que utiliza inteligência artificial para apoiar a redação de relatórios médicos na área da Radiologia.',
+      'É também Chief Medical Officer da BreastScreening-AI, uma plataforma nascida no Instituto Superior Técnico que combina mamografia, ecografia e ressonância magnética num modelo de inteligência artificial multimodal e explicável, para apoiar o diagnóstico do cancro da mama.',
+    ] },
+    en: { field: 'Breast imaging and artificial intelligence', role: 'Radiologist', bio: [
+      'João Abrantes is a radiologist who graduated from the Abel Salazar Institute of Biomedical Sciences at the University of Porto and holds the European Diploma in Radiology. He completed a Master of Science in Data Science and Artificial Intelligence with distinction at the University of London and a fellowship in Imaging Informatics at MedStar Georgetown University Hospital.',
+      'He currently works at the Trás-os-Montes e Alto Douro Local Health Unit, where he coordinates the Breast Unit within the Imaging Department. He also coordinates the artificial intelligence working group of the Portuguese Society of Senology and the imaging informatics section of the Portuguese Society of Radiology and Nuclear Medicine.',
+      'Alongside his clinical practice, he is co-founder and CEO of RadWiz, a University of Porto spin-off that uses artificial intelligence to support medical report writing in radiology.',
+      'He is also Chief Medical Officer of BreastScreening-AI, a platform originating at Instituto Superior Técnico that combines mammography, ultrasound and magnetic resonance imaging in an explainable, multimodal artificial intelligence model to support breast cancer diagnosis.',
+    ] },
+  },
+  {
     id: 'daniel-leitao', name: 'Daniel Leitão', initials: 'DL', image: 'daniel-leitao.jpg',
     institution: 'Siemens Healthineers',
     pt: { field: 'Ressonância Magnética', role: 'MRI Application Specialist', bio: [
