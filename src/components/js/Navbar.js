@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -19,6 +19,9 @@ function Navbar() {
   const visibleItems = mediaVisible ? [...navItems.slice(0,-1), {to:'/media',pt:'Media',en:'Media'}, navItems[navItems.length-1]] : navItems;
   const [isOpen, setIsOpen] = useState(false);
   const menuButtonRef = useRef(null);
+  const headerRef = useRef(null);
+  const { pathname } = useLocation();
+  useEffect(() => { setIsOpen(false); }, [pathname]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -28,7 +31,12 @@ function Navbar() {
       menuButtonRef.current?.focus();
     };
     document.addEventListener('keydown', closeOnEscape);
-    return () => document.removeEventListener('keydown', closeOnEscape);
+    const closeOutside = event => { if (!headerRef.current?.contains(event.target)) setIsOpen(false); };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+      document.removeEventListener('pointerdown', closeOutside);
+    };
   }, [isOpen]);
   const { language, setLanguage } = useLanguage();
   const { user, loading } = useAuth();
@@ -41,7 +49,7 @@ function Navbar() {
   const closeMenu = () => setIsOpen(false);
 
   return (
-    <header className="site-header">
+    <header className="site-header" ref={headerRef}>
       <Link
         className="brand"
         to="/"

@@ -16,6 +16,7 @@
 .my-circ-language .is-current { color: #232eb7; font-weight: 750; }
 .my-circ-avatar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #e9ebff; color: #232eb7; font-weight: 650; font-size: 1.125rem; }
 .my-circ-icon-button { display: grid; place-items: center; width: 44px; min-height: 44px; border: 1px solid var(--app-line); border-radius: 12px; background: white; color: #41465f; }
+.my-circ-notifications-link[aria-current="page"] { color: #232eb7; background: #eef0ff; border-color: #b6bbe9; }
 .my-circ-site-link { font-size: .875rem; display: flex; align-items: center; gap: 10px; }
 .my-circ-sidebar { width: 228px; position: fixed; inset: 84px auto 0 0; z-index: 80; display: flex; flex-direction: column; padding: 34px 20px 24px; background: #fff; border-right: 1px solid var(--app-line); overflow-y: auto; }
 .my-circ-label { margin: 0 0 10px; color: var(--app-muted); font-size: .75rem; font-weight: 650; text-transform: uppercase; letter-spacing: .1em; }
@@ -195,6 +196,11 @@
   .App--personal .cookies-consent { bottom: calc(92px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 520px) {
+  .my-circ-topbar { padding-left: 12px; padding-right: 12px; }
+  .my-circ-brand img { width: clamp(72px, 23vw, 100px); }
+  .my-circ-topbar__actions { gap: 4px; }
+  .my-circ-topbar__actions > a, .my-circ-topbar__actions > button { flex-shrink: 0; }
+  .my-circ-language { gap: 3px; padding: 4px; }
   .my-circ-brand > span, .my-circ-edition { display: none; }
   .my-circ-content { padding-left: 16px; padding-right: 16px; }
   .my-circ-home { gap: 18px; }
@@ -247,6 +253,10 @@
 .circ-notification-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-block: 1rem; }
 .circ-notification-actions .button { white-space: normal; }
 .circ-notification-note { margin-top: 1rem; font-size: 0.9rem; }
+.circ-device-status { display: flex; align-items: center; gap: .6rem; padding: .85rem 1rem; border-radius: .75rem; background: #f0eef9; font-weight: 600; }
+.circ-device-status--active { color: #165c3c; background: #e7f5ec; }
+.circ-device-status--blocked { color: #774600; background: #fff3dc; }
+.circ-unsaved-preference { color: #774600; background: #fff3dc; border-radius: .5rem; padding: .75rem; }
 .circ-announcement-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .circ-announcement { padding-block: 1.25rem; border-bottom: 1px solid #dcd9eb; overflow-wrap: anywhere; }
 .circ-announcement:last-child { border-bottom: 0; padding-bottom: 0; }

@@ -120,3 +120,29 @@ test('a stale browser subscription is not considered a saved opt-in', async () =
   show();
   expect(await screen.findByRole('button', { name: 'Ativar notificações' })).toBeInTheDocument();
 });
+
+test('unsaved birthday changes are visible and cannot be silently discarded by refreshing status', async () => {
+  push.currentPushSubscription.mockResolvedValue(device);
+  push.loadPushConfig.mockResolvedValue({ enabled: true, publicKey: 'key' });
+  push.pushRequest.mockResolvedValue({ subscribed: true, birthdayEnabled: false });
+  show();
+  await screen.findByText('Notificações ativadas neste dispositivo.');
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(screen.getByText(/Alteração por guardar/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Verificar estado' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar preferência de aniversário' }));
+  expect(await screen.findByText('Preferência de aniversário guardada.')).toBeInTheDocument();
+  expect(screen.queryByText(/Alteração por guardar/)).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Verificar estado' })).toBeEnabled();
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(screen.queryByText('Preferência de aniversário guardada.')).not.toBeInTheDocument();
+});
+
+test('a failed configuration check does not tell the organiser that sending is disabled', async () => {
+  useAuth.mockReturnValue({ user, isAdmin: true });
+  push.loadPushConfig.mockRejectedValue(new Error('offline'));
+  show();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível verificar');
+  expect(screen.queryByText(/Envio desligado/)).not.toBeInTheDocument();
+  expect(screen.queryByText('Notificações desativadas neste dispositivo.')).not.toBeInTheDocument();
+});

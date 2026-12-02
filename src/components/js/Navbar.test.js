@@ -39,3 +39,14 @@ test('mobile navigation has an English accessible name when EN is selected', () 
   render(<MemoryRouter><Navbar /></MemoryRouter>);
   expect(screen.getByRole('navigation', { name: 'Mobile navigation' })).toBeInTheDocument();
 });
+
+test('tapping outside closes the mobile menu without stealing focus', () => {
+  render(<MemoryRouter><Navbar /><button type="button">Conteúdo</button></MemoryRouter>);
+  const toggle = screen.getByRole('button', { name: 'Abrir menu' });
+  fireEvent.click(toggle);
+  const content = screen.getByRole('button', { name: 'Conteúdo' });
+  content.focus();
+  fireEvent.pointerDown(content);
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(content).toHaveFocus();
+});

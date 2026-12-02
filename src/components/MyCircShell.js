@@ -97,6 +97,9 @@ export default function MyCircShell({ children }) {
             <span className={en ? '' : 'is-current'}>PT</span><span aria-hidden="true">/</span><span className={en ? 'is-current' : ''}>EN</span>
           </button>
           {user ? <>
+            <NavLink className="my-circ-icon-button my-circ-notifications-link" to="/conta/notificacoes" aria-label={en ? 'Open notifications' : 'Abrir notificações'} title={en ? 'Notifications' : 'Notificações'}>
+              <AppIcon name="bell" />
+            </NavLink>
             <Link className="my-circ-avatar" to="/conta/perfil" aria-label={en ? 'Your profile' : 'O seu perfil'}>
               {avatarUrl && !avatarFailed ? (
                 <img

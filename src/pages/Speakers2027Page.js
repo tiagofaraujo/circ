@@ -40,7 +40,7 @@ export default function Speakers2027Page() {
   const listedSpeakers = role === 'moderators' ? [] : filterProfiles(speakers2027);
   const listedModerators = role === 'speakers' ? [] : filterProfiles(moderatorProfiles);
   const resultCount = new Set([...listedSpeakers, ...listedModerators].map(item => item.id)).size;
-  const programmeReturn = /^\/(?:conta\/)?programa#dia-(08|09|10)$/.test(state?.programmeReturn || '') ? state.programmeReturn : '/programa';
+  const programmeReturn = /^\/(?:conta\/)?programa(?:\?[^#]*)?#dia-(08|09|10)$/.test(state?.programmeReturn || '') ? state.programmeReturn : '/programa';
   const directoryReturn = /^\/oradores(?:\?[^#]*)?(?:#moderadores)?$/.test(state?.directoryReturn || '') ? state.directoryReturn : null;
   if (speakerId === 'rita-batista') return <Navigate to="/oradores/rita-baptista" replace />;
   const invited = speakers2027.find(item => item.id === speakerId && item[language]?.bio?.length);
