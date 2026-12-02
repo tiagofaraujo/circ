@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { speakers2027 } from '../data/speakers2027';
 import { moderators2027 } from '../data/moderators2027';
@@ -15,7 +15,7 @@ import StrokeCourseDescription, { strokeCourseInstructor, strokeCourseTitle } fr
 const profiles = new Map(speakers2027.map(speaker => [speaker.id, speaker]));
 
 function ProgrammeSpeaker({ speaker, en, day }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const profile = profiles.get(speaker.id);
   const name = speaker.name || profile?.name;
   if (!name) return null;
@@ -27,7 +27,7 @@ function ProgrammeSpeaker({ speaker, en, day }) {
   const Card = hasBiography ? Link : 'div';
   const linkProps = hasBiography ? {
     to: `/oradores/${profile.id}`,
-    state: { programmeReturn: `${pathname === '/conta/programa' ? pathname : '/programa'}#dia-${day}` },
+    state: { programmeReturn: `${pathname === '/conta/programa' ? pathname : '/programa'}${search}#dia-${day}` },
     'aria-label': `${name} — ${en ? 'view biography' : 'ver biografia'}`,
   } : {};
 
@@ -109,7 +109,7 @@ const days = [
 ];
 
 function ProgrammeRow({ row, en, day, nested = false, favourite = false, onFavourite, panelCommand, printing }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const panel = useRef(null);
   useEffect(() => { if (panel.current) panel.current.open = printing || panelCommand.open; }, [panelCommand, printing]);
   const [time, pt, english, { speakers, detail, children, moderators } = {}] = row;
@@ -137,7 +137,7 @@ function ProgrammeRow({ row, en, day, nested = false, favourite = false, onFavou
           const label = item.institution ? `${item.name} (${item.institution})` : item.name;
           return <React.Fragment key={id}>{index > 0 && (en ? ' and ' : ' e ')}
             {profile[en ? 'en' : 'pt']?.bio?.length
-              ? <Link to={`/oradores/${profile.id || id}`} state={{ fromModerators: true, programmeReturn: `${pathname === '/conta/programa' ? pathname : '/programa'}#dia-${day}` }}>{label}</Link>
+              ? <Link to={`/oradores/${profile.id || id}`} state={{ fromModerators: true, programmeReturn: `${pathname === '/conta/programa' ? pathname : '/programa'}${search}#dia-${day}` }}>{label}</Link>
               : label}
           </React.Fragment>;
         })}
@@ -160,8 +160,14 @@ export default function ProvisionalProgramme() {
   const en = language === 'en';
   const { hash, pathname, search } = useLocation();
   const navigate = useNavigate();
-  const [query, setQuery] = useState('');
-  const [onlyFavourites, setOnlyFavourites] = useState(false);
+  const [params] = useSearchParams();
+  const query = params.get('q') || '';
+  const onlyFavourites = params.get('favourites') === '1';
+  const updateFilter = (key, value) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value); else next.delete(key);
+    navigate({ pathname, search: next.toString(), hash }, { replace: true });
+  };
   const [favourites, setFavourites] = useState(() => {
     try {
       const value = JSON.parse(readPreference('circ-programme-favourites-2027', '[]'));
@@ -189,7 +195,13 @@ export default function ProvisionalProgramme() {
     && (!onlyFavourites || favourites.includes(sessionId(day.day, row))));
   const activeDay = days.find(day => day.day === selectedDay);
   const selectedRows = visibleRows(activeDay);
-  const resetFilters = () => { setQuery(''); setOnlyFavourites(false); };
+  const filtering = Boolean(query.trim() || onlyFavourites);
+  const otherMatches = filtering ? days.filter(day => day.day !== selectedDay && visibleRows(day).length) : [];
+  const resetFilters = () => {
+    const next = new URLSearchParams(params);
+    next.delete('q'); next.delete('favourites');
+    navigate({ pathname, search: next.toString(), hash }, { replace: true });
+  };
   const exportDay = () => {
     try { downloadCalendar(selectedDay, selectedRows, en); setExportError(''); }
     catch { setExportError(en ? 'Could not download the calendar. Please try again.' : 'Não foi possível descarregar o calendário. Tente novamente.'); }
@@ -224,10 +236,22 @@ export default function ProvisionalProgramme() {
     </header>
     <nav className="schedule-nav" aria-label={en ? 'Choose programme day' : 'Escolher dia do programa'}>{days.map(day => <button type="button" key={day.day} aria-pressed={selectedDay === day.day} aria-controls={`dia-${day.day}`} onClick={() => chooseDay(day.day)} onKeyDown={changeDayWithKeyboard}><strong>{day.day} <small>{en ? 'APR' : 'ABR'}</small></strong><span>{day.day === '08' ? (en ? 'Pre-Congress' : 'Pré-Congresso') : (en ? `Day ${day.day === '09' ? '1' : '2'}` : `Dia ${day.day === '09' ? '1' : '2'}`)}</span></button>)}</nav>
     <div className="discovery-controls schedule-tools">
-      <label htmlFor="programme-search">{en ? 'Search this day' : 'Pesquisar neste dia'}
-        <input id="programme-search" type="search" value={query} onChange={event => { setQuery(event.target.value); setPanelCommand({ open: true }); }} placeholder={en ? 'Topic, speaker or institution' : 'Tema, orador ou instituição'} />
+      <label htmlFor="programme-search">{en ? 'Search the programme' : 'Pesquisar no programa'}
+        <input id="programme-search" type="search" value={query} onChange={event => { updateFilter('q', event.target.value); setPanelCommand({ open: true }); }} placeholder={en ? 'Topic, speaker or institution' : 'Tema, orador ou instituição'} />
       </label>
-      <label className="discovery-check"><input type="checkbox" checked={onlyFavourites} onChange={event => setOnlyFavourites(event.target.checked)} />{en ? 'My favourites' : 'Os meus favoritos'}</label>
+      <label className="discovery-check"><input type="checkbox" checked={onlyFavourites} onChange={event => updateFilter('favourites', event.target.checked ? '1' : '')} />{en ? 'My favourites' : 'Os meus favoritos'}</label>
+      {filtering && <p role="status">{selectedRows.length} {en ? (selectedRows.length === 1 ? 'session found in this day' : 'sessions found in this day') : (selectedRows.length === 1 ? 'sessão encontrada neste dia' : 'sessões encontradas neste dia')}{otherMatches.length > 0 && (en ? '. There are also results on other days.' : '. Também existem resultados noutros dias.')}</p>}
+      {otherMatches.length > 0 && <div className="schedule-other-results">
+        <strong>{en ? 'Results on other days' : 'Resultados noutros dias'}</strong>
+        <div className="discovery-actions">{otherMatches.map(day => <button key={day.day} type="button" onClick={() => chooseDay(day.day)}>
+          {day.day} {en ? 'April' : 'de abril'} · {visibleRows(day).length} {en ? (visibleRows(day).length === 1 ? 'session' : 'sessions') : (visibleRows(day).length === 1 ? 'sessão' : 'sessões')} →
+        </button>)}</div>
+      </div>}
+      {selectedRows.length === 0 && <p>{otherMatches.length
+        ? (en ? 'No sessions match on the selected day. Choose a day above to see the results.' : 'Nenhuma sessão corresponde à pesquisa neste dia. Escolha um dos dias acima para ver os resultados.')
+        : onlyFavourites
+          ? (en ? 'No favourite sessions match. Clear the filters and use the star next to a session to save it.' : 'Nenhuma sessão corresponde aos favoritos selecionados. Limpe os filtros e use a estrela junto de uma sessão para a guardar.')
+          : (en ? 'No sessions match. Try another topic, name or institution, or clear the filters.' : 'Nenhuma sessão corresponde à pesquisa. Experimente outro tema, nome ou instituição, ou limpe os filtros.')}</p>}
       <div className="discovery-actions">
         {(query || onlyFavourites) && <button type="button" onClick={resetFilters}>{en ? 'Clear filters' : 'Limpar filtros'}</button>}
         <button type="button" onClick={() => setPanelCommand({ open: true })}>{en ? 'Expand panels' : 'Expandir painéis'}</button>
@@ -237,12 +261,10 @@ export default function ProvisionalProgramme() {
       </div>
       <p className="discovery-hint">{en ? 'Times are local to Coimbra (Europe/Lisbon). Favourites are saved in this browser; they do not reserve places or register you for courses.' : 'Horários locais de Coimbra (Europe/Lisbon). Os favoritos ficam neste navegador; não reservam vagas nem inscrevem em cursos.'}</p>
       {!storageAvailable && <p role="status">{en ? 'Browser storage is unavailable. Favourites will last only while this page is open.' : 'O armazenamento do navegador está indisponível. Os favoritos mantêm-se apenas enquanto esta página estiver aberta.'}</p>}
-      {(query || onlyFavourites) && <p role="status">{selectedRows.length} {en ? (selectedRows.length === 1 ? 'session found in this day' : 'sessions found in this day') : (selectedRows.length === 1 ? 'sessão encontrada neste dia' : 'sessões encontradas neste dia')}</p>}
-      {selectedRows.length === 0 && <p>{en ? 'No sessions match. Clear the filters or choose another day.' : 'Nenhuma sessão corresponde à pesquisa. Limpe os filtros ou escolha outro dia.'}</p>}
       {exportError && <p role="alert">{exportError}</p>}
     </div>
     {days.map(day => <section hidden={!printing && selectedDay !== day.day} className="schedule-day" id={`dia-${day.day}`} key={day.day} aria-labelledby={`title-${day.day}`}>
-      <header className="schedule-day-heading"><div><p className="eyebrow">{day.day} {en ? 'April 2027' : 'de abril de 2027'}</p><h2 id={`title-${day.day}`}>{en ? day.en : day.pt}</h2></div><span>{day.rows.length} {en ? 'sessions' : 'sessões'}</span></header>
+      <header className="schedule-day-heading"><div><p className="eyebrow">{day.day} {en ? 'April 2027' : 'de abril de 2027'}</p><h2 id={`title-${day.day}`}>{en ? day.en : day.pt}</h2></div><span>{filtering && !printing ? `${visibleRows(day).length} ${en ? 'of' : 'de'} ` : ''}{day.rows.length} {en ? 'sessions' : 'sessões'}</span></header>
       {day.day === '08' && <p className="schedule-day-note">{en ? 'The morning and afternoon courses have separate registrations.' : 'Os cursos da manhã e da tarde têm inscrições autónomas.'}</p>}
       <ol className="schedule-list">{visibleRows(day).map(row => <ProgrammeRow key={sessionId(day.day, row)} row={row} en={en} day={day.day} panelCommand={panelCommand} printing={printing} favourite={favourites.includes(sessionId(day.day, row))} onFavourite={() => toggleFavourite(sessionId(day.day, row))} />)}</ol>
     </section>)}

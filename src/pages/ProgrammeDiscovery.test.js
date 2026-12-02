@@ -8,7 +8,7 @@ import { downloadCalendar } from '../utils/programmeCalendar';
 jest.mock('../context/LanguageContext', () => ({ useLanguage: () => ({ language: 'pt' }) }));
 jest.mock('../utils/programmeCalendar', () => ({ downloadCalendar: jest.fn() }));
 const mount = (path = '/programa#dia-09') => render(<MemoryRouter initialEntries={[path]}>
-  <Routes><Route path="/programa" element={<ProvisionalProgramme />} /><Route path="/oradores/:speakerId" element={<Speakers2027Page />} /></Routes>
+  <Routes><Route path="/programa" element={<ProvisionalProgramme />} /><Route path="/conta/programa" element={<ProvisionalProgramme />} /><Route path="/oradores/:speakerId" element={<Speakers2027Page />} /></Routes>
 </MemoryRouter>);
 beforeEach(() => { localStorage.clear(); jest.clearAllMocks(); });
 
@@ -72,4 +72,39 @@ test('print includes every day and expanded panel despite active filters, then r
   act(() => window.dispatchEvent(new Event('afterprint')));
   expect(container.querySelectorAll('#dia-09 > .schedule-list > li')).toHaveLength(1);
   expect(within(container.querySelector('#dia-09')).getByText('Márcia Amaral')).toBeInTheDocument();
+});
+
+test('a search on the wrong day offers matching days without losing the query', () => {
+  mount('/programa#dia-08');
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'mamografia' } });
+  expect(screen.getByRole('status')).toHaveTextContent('0 sessões encontradas neste dia. Também existem resultados noutros dias.');
+  fireEvent.click(screen.getByRole('button', { name: /09 de abril · 1 sessão/ }));
+  expect(screen.getByRole('searchbox')).toHaveValue('mamografia');
+  expect(screen.getByRole('heading', { name: /IA na Mamografia/ })).toBeVisible();
+  expect(screen.getByText('1 de 15 sessões')).toBeVisible();
+});
+
+test('a shared search and favourites filter survive a speaker round trip in My CIRC', () => {
+  const first = mount('/conta/programa#dia-10');
+  fireEvent.click(screen.getByRole('button', { name: /Adicionar aos favoritos: Moldando/ }));
+  first.unmount();
+  mount('/conta/programa?q=andrea&favourites=1#dia-10');
+  expect(screen.getByRole('searchbox')).toHaveValue('andrea');
+  expect(screen.getByRole('checkbox', { name: 'Os meus favoritos' })).toBeChecked();
+  fireEvent.click(screen.getByRole('link', { name: 'Andrea Rockall — ver biografia' }));
+  expect(screen.getByRole('link', { name: /Voltar ao dia/ })).toHaveAttribute('href', '/conta/programa?q=andrea&favourites=1#dia-10');
+  fireEvent.click(screen.getByRole('link', { name: /Voltar ao dia/ }));
+  expect(screen.getByRole('searchbox')).toHaveValue('andrea');
+  expect(screen.getByRole('checkbox', { name: 'Os meus favoritos' })).toBeChecked();
+  expect(screen.getByRole('button', { name: /10 ABR/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('moderator biographies also preserve filters and clearing them keeps the selected day', () => {
+  mount('/programa?q=paula#dia-10');
+  fireEvent.click(screen.getByRole('link', { name: /Paula Marques/ }));
+  expect(screen.getByRole('link', { name: /Voltar ao dia/ })).toHaveAttribute('href', '/programa?q=paula#dia-10');
+  fireEvent.click(screen.getByRole('link', { name: /Voltar ao dia/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+  expect(screen.getByRole('searchbox')).toHaveValue('');
+  expect(screen.getByRole('button', { name: /10 ABR/ })).toHaveAttribute('aria-pressed', 'true');
 });
