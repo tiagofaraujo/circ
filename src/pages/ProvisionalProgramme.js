@@ -240,15 +240,6 @@ export default function ProvisionalProgramme() {
         <input id="programme-search" type="search" value={query} onChange={event => { updateFilter('q', event.target.value); setPanelCommand({ open: true }); }} placeholder={en ? 'Topic, speaker or institution' : 'Tema, orador ou instituição'} />
       </label>
       <label className="discovery-check"><input type="checkbox" checked={onlyFavourites} onChange={event => updateFilter('favourites', event.target.checked ? '1' : '')} />{en ? 'My favourites' : 'Os meus favoritos'}</label>
-      <div className="discovery-actions">
-        {(query || onlyFavourites) && <button type="button" onClick={resetFilters}>{en ? 'Clear filters' : 'Limpar filtros'}</button>}
-        <button type="button" onClick={() => setPanelCommand({ open: true })}>{en ? 'Expand panels' : 'Expandir painéis'}</button>
-        <button type="button" onClick={() => setPanelCommand({ open: false })}>{en ? 'Collapse panels' : 'Recolher painéis'}</button>
-        <button type="button" onClick={exportDay} disabled={!selectedRows.length}>{en ? 'Export visible sessions (.ics)' : 'Exportar sessões visíveis (.ics)'}</button>
-        <button type="button" onClick={() => window.print()}>{en ? 'Print full programme' : 'Imprimir programa completo'}</button>
-      </div>
-      <p className="discovery-hint">{en ? 'Times are local to Coimbra (Europe/Lisbon). Favourites are saved in this browser; they do not reserve places or register you for courses.' : 'Horários locais de Coimbra (Europe/Lisbon). Os favoritos ficam neste navegador; não reservam vagas nem inscrevem em cursos.'}</p>
-      {!storageAvailable && <p role="status">{en ? 'Browser storage is unavailable. Favourites will last only while this page is open.' : 'O armazenamento do navegador está indisponível. Os favoritos mantêm-se apenas enquanto esta página estiver aberta.'}</p>}
       {filtering && <p role="status">{selectedRows.length} {en ? (selectedRows.length === 1 ? 'session found in this day' : 'sessions found in this day') : (selectedRows.length === 1 ? 'sessão encontrada neste dia' : 'sessões encontradas neste dia')}{otherMatches.length > 0 && (en ? '. There are also results on other days.' : '. Também existem resultados noutros dias.')}</p>}
       {otherMatches.length > 0 && <div className="schedule-other-results">
         <strong>{en ? 'Results on other days' : 'Resultados noutros dias'}</strong>
@@ -261,6 +252,15 @@ export default function ProvisionalProgramme() {
         : onlyFavourites
           ? (en ? 'No favourite sessions match. Clear the filters and use the star next to a session to save it.' : 'Nenhuma sessão corresponde aos favoritos selecionados. Limpe os filtros e use a estrela junto de uma sessão para a guardar.')
           : (en ? 'No sessions match. Try another topic, name or institution, or clear the filters.' : 'Nenhuma sessão corresponde à pesquisa. Experimente outro tema, nome ou instituição, ou limpe os filtros.')}</p>}
+      <div className="discovery-actions">
+        {(query || onlyFavourites) && <button type="button" onClick={resetFilters}>{en ? 'Clear filters' : 'Limpar filtros'}</button>}
+        <button type="button" onClick={() => setPanelCommand({ open: true })}>{en ? 'Expand panels' : 'Expandir painéis'}</button>
+        <button type="button" onClick={() => setPanelCommand({ open: false })}>{en ? 'Collapse panels' : 'Recolher painéis'}</button>
+        <button type="button" onClick={exportDay} disabled={!selectedRows.length}>{en ? 'Export visible sessions (.ics)' : 'Exportar sessões visíveis (.ics)'}</button>
+        <button type="button" onClick={() => window.print()}>{en ? 'Print full programme' : 'Imprimir programa completo'}</button>
+      </div>
+      <p className="discovery-hint">{en ? 'Times are local to Coimbra (Europe/Lisbon). Favourites are saved in this browser; they do not reserve places or register you for courses.' : 'Horários locais de Coimbra (Europe/Lisbon). Os favoritos ficam neste navegador; não reservam vagas nem inscrevem em cursos.'}</p>
+      {!storageAvailable && <p role="status">{en ? 'Browser storage is unavailable. Favourites will last only while this page is open.' : 'O armazenamento do navegador está indisponível. Os favoritos mantêm-se apenas enquanto esta página estiver aberta.'}</p>}
       {exportError && <p role="alert">{exportError}</p>}
     </div>
     {days.map(day => <section hidden={!printing && selectedDay !== day.day} className="schedule-day" id={`dia-${day.day}`} key={day.day} aria-labelledby={`title-${day.day}`}>
