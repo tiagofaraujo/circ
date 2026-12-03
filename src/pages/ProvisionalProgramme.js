@@ -150,17 +150,21 @@ function ProgrammeRow({ row, en, day, nested = false, favourite = false, onFavou
   </li>;
 }
 
-function dayFromHash() {
-  const id = window.location.hash.replace('#dia-', '');
-  return days.some(day => day.day === id) ? id : '08';
-}
-
 export default function ProvisionalProgramme() {
   const { language } = useLanguage();
   const en = language === 'en';
   const { hash, pathname, search } = useLocation();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const selectedDay = /^#dia-(08|09|10)$/.test(hash) ? hash.slice(-2) : '08';
+  const searchInput = useRef(null);
+  const dayHeadings = useRef({});
+  const pendingResultsFocus = useRef(null);
+  useEffect(() => {
+    if (pendingResultsFocus.current !== selectedDay) return;
+    pendingResultsFocus.current = null;
+    dayHeadings.current[selectedDay]?.focus({ preventScroll: true });
+  }, [selectedDay]);
   const query = params.get('q') || '';
   const onlyFavourites = params.get('favourites') === '1';
   const updateFilter = (key, value) => {
@@ -189,8 +193,6 @@ export default function ProvisionalProgramme() {
     window.addEventListener('beforeprint', before); window.addEventListener('afterprint', after);
     return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after); };
   }, []);
-  const [selectedDay, setSelectedDay] = useState(() => /^#dia-(08|09|10)$/.test(hash) ? hash.slice(-2) : dayFromHash());
-  useEffect(() => { if (/^#dia-(08|09|10)$/.test(hash)) setSelectedDay(hash.slice(-2)); }, [hash]);
   const visibleRows = day => printing ? day.rows : day.rows.filter(row => matchesSearch(programmeSearchText(row, profiles, moderators2027), query)
     && (!onlyFavourites || favourites.includes(sessionId(day.day, row))));
   const activeDay = days.find(day => day.day === selectedDay);
@@ -200,6 +202,7 @@ export default function ProvisionalProgramme() {
   const resetFilters = () => {
     const next = new URLSearchParams(params);
     next.delete('q'); next.delete('favourites');
+    searchInput.current?.focus();
     navigate({ pathname, search: next.toString(), hash }, { replace: true });
   };
   const exportDay = () => {
@@ -214,15 +217,12 @@ export default function ProvisionalProgramme() {
     event.preventDefault(); chooseDay(days[target].day);
     buttons[target]?.focus();
   };
-  useEffect(() => {
-    const sync = () => setSelectedDay(dayFromHash());
-    window.addEventListener('hashchange', sync);
-    window.addEventListener('popstate', sync);
-    return () => { window.removeEventListener('hashchange', sync); window.removeEventListener('popstate', sync); };
-  }, []);
   const chooseDay = (day) => {
-    setSelectedDay(day);
     navigate({ pathname, search, hash: `#dia-${day}` }, { replace: true });
+  };
+  const showResultsForDay = (day) => {
+    pendingResultsFocus.current = day;
+    chooseDay(day);
   };
   if (hash === '#moderadores') return <Navigate to="/oradores#moderadores" replace />;
   return <main className="page provisional-programme">
@@ -237,13 +237,13 @@ export default function ProvisionalProgramme() {
     <nav className="schedule-nav" aria-label={en ? 'Choose programme day' : 'Escolher dia do programa'}>{days.map(day => <button type="button" key={day.day} aria-pressed={selectedDay === day.day} aria-controls={`dia-${day.day}`} onClick={() => chooseDay(day.day)} onKeyDown={changeDayWithKeyboard}><strong>{day.day} <small>{en ? 'APR' : 'ABR'}</small></strong><span>{day.day === '08' ? (en ? 'Pre-Congress' : 'Pré-Congresso') : (en ? `Day ${day.day === '09' ? '1' : '2'}` : `Dia ${day.day === '09' ? '1' : '2'}`)}</span></button>)}</nav>
     <div className="discovery-controls schedule-tools">
       <label htmlFor="programme-search">{en ? 'Search the programme' : 'Pesquisar no programa'}
-        <input id="programme-search" type="search" value={query} onChange={event => { updateFilter('q', event.target.value); setPanelCommand({ open: true }); }} placeholder={en ? 'Topic, speaker or institution' : 'Tema, orador ou instituição'} />
+        <input id="programme-search" ref={searchInput} type="search" value={query} onChange={event => { updateFilter('q', event.target.value); setPanelCommand({ open: true }); }} placeholder={en ? 'Topic, speaker or institution' : 'Tema, orador ou instituição'} />
       </label>
       <label className="discovery-check"><input type="checkbox" checked={onlyFavourites} onChange={event => updateFilter('favourites', event.target.checked ? '1' : '')} />{en ? 'My favourites' : 'Os meus favoritos'}</label>
       {filtering && <p role="status">{selectedRows.length} {en ? (selectedRows.length === 1 ? 'session found in this day' : 'sessions found in this day') : (selectedRows.length === 1 ? 'sessão encontrada neste dia' : 'sessões encontradas neste dia')}{otherMatches.length > 0 && (en ? '. There are also results on other days.' : '. Também existem resultados noutros dias.')}</p>}
       {otherMatches.length > 0 && <div className="schedule-other-results">
         <strong>{en ? 'Results on other days' : 'Resultados noutros dias'}</strong>
-        <div className="discovery-actions">{otherMatches.map(day => <button key={day.day} type="button" onClick={() => chooseDay(day.day)}>
+        <div className="discovery-actions">{otherMatches.map(day => <button key={day.day} type="button" onClick={() => showResultsForDay(day.day)}>
           {day.day} {en ? 'April' : 'de abril'} · {visibleRows(day).length} {en ? (visibleRows(day).length === 1 ? 'session' : 'sessions') : (visibleRows(day).length === 1 ? 'sessão' : 'sessões')} →
         </button>)}</div>
       </div>}
@@ -264,7 +264,7 @@ export default function ProvisionalProgramme() {
       {exportError && <p role="alert">{exportError}</p>}
     </div>
     {days.map(day => <section hidden={!printing && selectedDay !== day.day} className="schedule-day" id={`dia-${day.day}`} key={day.day} aria-labelledby={`title-${day.day}`}>
-      <header className="schedule-day-heading"><div><p className="eyebrow">{day.day} {en ? 'April 2027' : 'de abril de 2027'}</p><h2 id={`title-${day.day}`}>{en ? day.en : day.pt}</h2></div><span>{filtering && !printing ? `${visibleRows(day).length} ${en ? 'of' : 'de'} ` : ''}{day.rows.length} {en ? 'sessions' : 'sessões'}</span></header>
+      <header className="schedule-day-heading"><div><p className="eyebrow">{day.day} {en ? 'April 2027' : 'de abril de 2027'}</p><h2 id={`title-${day.day}`} tabIndex={-1} ref={element => { dayHeadings.current[day.day] = element; }}>{en ? day.en : day.pt}</h2></div><span>{filtering && !printing ? `${visibleRows(day).length} ${en ? 'of' : 'de'} ` : ''}{day.rows.length} {en ? 'sessions' : 'sessões'}</span></header>
       {day.day === '08' && <p className="schedule-day-note">{en ? 'The morning and afternoon courses have separate registrations.' : 'Os cursos da manhã e da tarde têm inscrições autónomas.'}</p>}
       <ol className="schedule-list">{visibleRows(day).map(row => <ProgrammeRow key={sessionId(day.day, row)} row={row} en={en} day={day.day} panelCommand={panelCommand} printing={printing} favourite={favourites.includes(sessionId(day.day, row))} onFavourite={() => toggleFavourite(sessionId(day.day, row))} />)}</ol>
     </section>)}

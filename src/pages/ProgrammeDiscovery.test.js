@@ -1,16 +1,17 @@
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import ProvisionalProgramme from './ProvisionalProgramme';
 import Speakers2027Page from './Speakers2027Page';
 import { downloadCalendar } from '../utils/programmeCalendar';
 
-jest.mock('../context/LanguageContext', () => ({ useLanguage: () => ({ language: 'pt' }) }));
+let mockLanguage = 'pt';
+jest.mock('../context/LanguageContext', () => ({ useLanguage: () => ({ language: mockLanguage }) }));
 jest.mock('../utils/programmeCalendar', () => ({ downloadCalendar: jest.fn() }));
 const mount = (path = '/programa#dia-09') => render(<MemoryRouter initialEntries={[path]}>
   <Routes><Route path="/programa" element={<ProvisionalProgramme />} /><Route path="/conta/programa" element={<ProvisionalProgramme />} /><Route path="/oradores/:speakerId" element={<Speakers2027Page />} /></Routes>
 </MemoryRouter>);
-beforeEach(() => { localStorage.clear(); jest.clearAllMocks(); });
+beforeEach(() => { mockLanguage = 'pt'; localStorage.clear(); jest.clearAllMocks(); });
 
 test('finds a nested speaker without accents and exports only the matching panel', () => {
   const { container } = mount();
@@ -107,4 +108,39 @@ test('moderator biographies also preserve filters and clearing them keeps the se
   fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
   expect(screen.getByRole('searchbox')).toHaveValue('');
   expect(screen.getByRole('button', { name: /10 ABR/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test.each([
+  ['pt', 'mamografia', /09 de abril · 1 sessão/, 'Congresso · Dia 1', 'Limpar filtros'],
+  ['en', 'mammography', /09 April · 1 session/, 'Congress · Day 1', 'Clear filters'],
+])('preserves useful keyboard focus after replacing %s search controls', (lang, query, dayLabel, heading, clearLabel) => {
+  mockLanguage = lang;
+  mount('/programa#dia-08');
+  const search = screen.getByRole('searchbox');
+  fireEvent.change(search, { target: { value: query } });
+  const result = screen.getByRole('button', { name: dayLabel });
+  result.focus();
+  fireEvent.click(result);
+  expect(screen.getByRole('heading', { name: heading })).toHaveFocus();
+  expect(search).toHaveValue(query);
+  const clear = screen.getByRole('button', { name: clearLabel });
+  clear.focus();
+  fireEvent.click(clear);
+  expect(search).toHaveFocus();
+  expect(search).toHaveValue('');
+  expect(screen.getByRole('heading', { name: heading })).toBeVisible();
+});
+
+test('returning to a programme URL without a day shows the default instead of a stale day', () => {
+  function BackToInitialLocation() {
+    const navigate = useNavigate();
+    return <button type="button" onClick={() => navigate(-1)}>Browser history back</button>;
+  }
+  render(<MemoryRouter initialEntries={['/programa', '/programa#dia-10']}>
+    <BackToInitialLocation />
+    <ProvisionalProgramme />
+  </MemoryRouter>);
+  expect(screen.getByRole('button', { name: /10 ABR/ })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'Browser history back' }));
+  expect(screen.getByRole('button', { name: /08 ABR/ })).toHaveAttribute('aria-pressed', 'true');
 });

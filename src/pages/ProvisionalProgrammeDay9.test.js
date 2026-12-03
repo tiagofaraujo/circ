@@ -1,11 +1,11 @@
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, useLocation } from 'react-router-dom';
 import ProvisionalProgramme from './ProvisionalProgramme';
 
 let mockLanguage = 'pt';
 jest.mock('../context/LanguageContext', () => ({ useLanguage: () => ({ language: mockLanguage }) }));
-const mount = () => render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><ProvisionalProgramme /></MemoryRouter>);
+const mount = () => render(<BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><ProvisionalProgramme /></BrowserRouter>);
 const rows = (container, day) => Array.from(container.querySelector(`#dia-${day} > .schedule-list`).children);
 const summary = row => [row.querySelector('.schedule-time')?.textContent, row.querySelector('h3')?.textContent];
 const speakerNames = row => Array.from(row.querySelectorAll('.schedule-speaker strong'), name => name.textContent);
