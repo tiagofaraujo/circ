@@ -59,7 +59,7 @@ function fixture({ claims = identity, canonical = null } = {}) {
     // treats it as the active registration after the canonical row is removed.
     primaryPayment: async () => { fallbackReads++; return { id: oldId, ...snapshot(payments, oldId) }; },
     context: async () => ({ uid: claims.sub, emailVerified: true, guards: [] }),
-    profile: async () => ({ data: { name: 'Participante Exemplo', taxNumber: '203821432', billingAddress: 'Rua Exemplo 1',
+    profile: async () => ({ data: { name: 'Participante Exemplo', mobile: '+351 912 345 678', taxNumber: '203821432', billingAddress: 'Rua Exemplo 1',
       billingPostalCode: '3000-001', billingCity: 'Coimbra', billingCountry: 'Portugal' } }),
     createPendingPrimary: async ({ orderId, registration: next, payment }) => {
       if (registration || payments.has(orderId)) conflict();

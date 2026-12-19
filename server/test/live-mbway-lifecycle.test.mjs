@@ -154,7 +154,7 @@ function fixture({ supplementary = false, providerState = 'pendente', billingBlo
     createdAt: '2026-11-15T12:00:00Z', updatedAt: '2026-11-15T12:00:00Z', expiresAt: '2026-11-15T12:04:00Z' };
   db.put(`registrations/${registrationId}`, registration);
   db.put(`payments/${oldId}`, payment);
-  db.put(`users/${uid}`, { name: 'Participante Exemplo', taxNumber: '203821432', billingAddress: 'Rua Exemplo 1',
+  db.put(`users/${uid}`, { name: 'Participante Exemplo', mobile: '+351 912 345 678', taxNumber: '203821432', billingAddress: 'Rua Exemplo 1',
     billingPostalCode: '3000-001', billingCity: 'Coimbra', billingCountry: 'Portugal' });
   const providerFactory = ({ apiKey }) => createEupagoLive({ apiKey, fetchImpl: async (url, options) => {
     assert.match(url, /^https:\/\/clientes\.eupago\.pt\/clientes\/rest_api\//);

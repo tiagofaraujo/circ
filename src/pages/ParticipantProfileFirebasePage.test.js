@@ -19,6 +19,7 @@ let mockLanguage = 'pt';
 
 const PROFILE = {
   name: 'Nome Antigo',
+  mobile: '+351 912 345 678',
   email: 'pilot@example.test',
   country: 'Portugal',
   profession: 'radiographer',
@@ -40,6 +41,29 @@ beforeEach(() => {
 function show() {
   return render(<MemoryRouter><ParticipantProfileFirebasePage /></MemoryRouter>);
 }
+
+test.each(['', '9145458', '+351 9145458'])('cannot save an empty or incomplete phone (%s)', async mobile => {
+  loadParticipantProfileResult.mockResolvedValue({ remoteAvailable: true, profile: { ...PROFILE, mobile } });
+  show();
+  const phone = await screen.findByLabelText('Número de telefone *');
+  expect(phone).toBeRequired();
+  fireEvent.submit(phone.closest('form'));
+  expect(saveParticipantProfile).not.toHaveBeenCalled();
+  expect(phone).toHaveFocus();
+  expect(phone).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.getByRole('alert')).toHaveTextContent('Indique um número de telefone válido');
+});
+
+test('an international participant can correct the phone and save in English', async () => {
+  mockLanguage = 'en';
+  loadParticipantProfileResult.mockResolvedValue({ remoteAvailable: true, profile: { ...PROFILE, mobile: '' } });
+  show();
+  const phone = await screen.findByLabelText('Phone number *');
+  fireEvent.change(phone, { target: { value: '+44 7700 900123' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save details' }));
+  expect(await screen.findByText('Saved to the database.')).toBeInTheDocument();
+  expect(saveParticipantProfile).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ mobile: '+44 7700 900123' }));
+});
 
 test('reports an Auth sync warning without claiming the Firestore save failed', async () => {
   const updateDisplayName = jest.fn().mockRejectedValue(new Error('auth/reload-failed'));
@@ -136,7 +160,7 @@ test('keeps billing entity and unrelated personal and professional data optional
   expect(billingName).not.toBeRequired();
   expect(billingName).toHaveAttribute('maxlength', '180');
   expect(billingName).toHaveAttribute('placeholder', PROFILE.name);
-  ['Data de nascimento', 'Sexo / género', 'Telemóvel', 'País de residência', 'Profissão', 'Instituição / organização', 'N.º de cédula profissional'].forEach(label => {
+  ['Data de nascimento', 'Sexo / género', 'País de residência', 'Profissão', 'Instituição / organização', 'N.º de cédula profissional'].forEach(label => {
     expect(screen.getByLabelText(label)).not.toBeRequired();
   });
 });
@@ -205,7 +229,7 @@ test('does not expose or save the previous account’s billing fields after swit
     ? Promise.resolve({
       source: 'firestore', remoteAvailable: true,
       profile: {
-        name: 'Primeira Pessoa', email: firstUser.email,
+        name: 'Primeira Pessoa', email: firstUser.email, mobile: '+351 912 345 678',
         taxNumber: '123456789', billingAddress: 'Rua Privada',
         billingPostalCode: '3000-000', billingCity: 'Coimbra',
       },
@@ -234,6 +258,8 @@ test('does not expose or save the previous account’s billing fields after swit
   expect(screen.getByLabelText('N.º de contribuinte / NIF português *')).toHaveValue('');
   expect(screen.getByLabelText('Código postal *')).toHaveValue('');
   expect(screen.getByLabelText('Localidade *')).toHaveValue('');
+  expect(screen.getByLabelText('Número de telefone *')).toHaveValue('');
+  fireEvent.change(screen.getByLabelText('Número de telefone *'), { target: { value: '+44 7700 900123' } });
 
   fireEvent.click(screen.getByRole('button', { name: 'Guardar dados' }));
   await waitFor(() => expect(saveParticipantProfile).toHaveBeenCalledWith(
@@ -251,7 +277,7 @@ test('ignores an old account save response after the participant changes', async
   loadParticipantProfileResult.mockImplementation(async (currentUser) => ({
     source: 'firestore', remoteAvailable: true,
     profile: currentUser.uid === 'old'
-      ? { name: 'Conta Antiga', email: firstUser.email, billingAddress: 'Morada privada' }
+      ? { name: 'Conta Antiga', email: firstUser.email, mobile: '+351 912 345 678', billingAddress: 'Morada privada' }
       : { name: 'Conta Atual', email: secondUser.email },
   }));
   let resolveOldSave;

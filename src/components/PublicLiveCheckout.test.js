@@ -55,6 +55,14 @@ function enterDiscount(code = discountCode) {
  fireEvent.click(screen.getByText('Tem um voucher?'));
  fireEvent.change(screen.getByRole('textbox',{name:'Código do voucher'}),{target:{value:code}});
 }
+test('missing contact explains the requirement and links to the phone field before payment', async () => {
+ billingReadiness={ready:false,issues:['profile-phone-required']};show();
+ const link=await screen.findByRole('link',{name:'Completar dados obrigatórios no Perfil'});
+ await waitFor(()=>expect(link).toHaveAttribute('href','/conta/perfil#profile-phone'));
+ expect(screen.getByText(/Indique um número de telefone válido/)).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Finalizar compra'})).toBeDisabled();
+ expect(transport).not.toHaveBeenCalled();
+});
 test('the same voucher field shows company coverage and waits for confirmation before redeeming', async () => {
  configuration={...configuration,enabled:false,methods:[]};
  billingReadiness={ready:false,issues:['billing-address-required']};

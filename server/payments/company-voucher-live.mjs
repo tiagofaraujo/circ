@@ -1,6 +1,7 @@
 import { createPaymentsServiceTokenProvider } from './payments-service-token.mjs';
 import { createCheckoutLiveStore } from './checkout-live-store.mjs';
 import { capacityDecision } from './paid-capacity.mjs';
+import { hasParticipantPhone } from '../../src/auth/participantPhone.js';
 import { isRegistrationOpen, REGISTRATION_CAPACITY_ENABLED } from '../../src/data/registration2027.js';
 
 const EVENT = 'circ-2027';
@@ -103,6 +104,7 @@ export function createCompanyVoucherLiveApi({ verify, tokenProvider = createPaym
       const rawName = profile?.data?.name;
       const name = typeof rawName === 'string' ? rawName.trim() : '';
       if (name.length < 5 || name.length > 200 || /[\u0000-\u001f\u007f]/.test(name)) fail('company/profile', 409);
+      if (!hasParticipantPhone(profile.data)) fail('profile-phone-required', 409);
       if (preview) {
         if (capacityEnabled && !capacityDecision(await store.capacity(), { selection: entitlements }).allocated) {
           fail('company/capacity-full', 409);

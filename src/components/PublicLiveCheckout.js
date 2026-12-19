@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { normalizeVoucher, redeemCompanyVoucher } from '../auth/companyVouchers';
 import { REGISTRATION_CAPACITY_ENABLED } from '../data/registration2027';
+import { participantPhoneHelp } from '../auth/participantPhone';
 
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const stamp = value => /^[a-f0-9]{64}$/.test(value || '');
@@ -40,12 +41,14 @@ function matchesVoucherQuote(quote, { discount, organizer, supplementary }) {
   return quote.amountCents > 0 || (discount && !supplementary && quote.kind === 'primary');
 }
 const retryConflicts = new Set(['registration-exists', 'replacement-required', 'idempotency-conflict', 'replacement-check-unavailable', 'replacement-not-closed']);
-const rejectedBeforeCreation = new Set(['quote-changed', 'billing-preview-changed', 'billing-customer-unconfirmed', 'profile-incomplete',
+const rejectedBeforeCreation = new Set(['quote-changed', 'billing-preview-changed', 'billing-customer-unconfirmed', 'profile-incomplete', 'profile-phone-required',
   'sign-in-required', 'invalid-session', 'verified-email-required', 'registration-exists', 'registration-not-open', 'live-checkout-not-configured', 'live-scope-not-enabled', 'uls-not-verified', 'student-not-approved',
   'paid-registration-required', 'invalid-addition', 'course-already-owned', 'fiscal-pending', 'invalid-request', 'payment-method-unavailable', 'capacity-full', 'capacity-unavailable', 'capacity-review-required',
   'discount-voucher-invalid', 'discount-not-applicable', 'discount-voucher-changed', 'discount-voucher-uls-onsite',
   'organizer-voucher-invalid', 'organizer-voucher-uls-onsite', 'organizer-voucher-conflict']);
 const billingIssueMessages = {
+  'profile-name-required': ['Nome completo: preencha entre 5 e 200 caracteres.', 'Full name: enter 5 to 200 characters.'],
+  'profile-phone-required': [participantPhoneHelp.pt, participantPhoneHelp.en],
   'profile-incomplete': ['Nome completo: preencha entre 5 e 200 caracteres.', 'Full name: enter 5 to 200 characters.'],
   'billing-name-required': ['Nome de faturação: indique até 180 caracteres; pode usar o nome do participante.', 'Billing name: enter up to 180 characters; you can use the participant name.'],
   'billing-tax-number-invalid': ['NIF: indique um número de contribuinte português válido com 9 algarismos.', 'Tax number: enter a valid nine-digit Portuguese tax number.'],
@@ -64,6 +67,7 @@ const states = { pending: ['A aguardar pagamento', 'Awaiting payment'], creating
   paid: ['Pagamento confirmado', 'Payment confirmed'], review_required: ['Pagamento em conferência pela organização', 'Payment under organiser review'],
   refunded: ['Reembolso registado', 'Refund recorded'], cancelled: ['Pedido cancelado', 'Order cancelled'], expired: ['Pedido expirado', 'Request expired'] };
 const messages = {
+  'profile-phone-required': ['Guarde um número de telefone válido no Perfil antes de continuar.', 'Save a valid phone number in Profile before continuing.'],
   'invalid-session': ['A sessão expirou. Volte a iniciar sessão antes de continuar.', 'Your session expired. Sign in again before continuing.'],
   'verified-email-required': ['Confirme primeiro o email da sua conta.', 'Verify your account email first.'],
   'billing-customer-unconfirmed': ['Complete e guarde no Perfil os dados de faturação necessários para o país selecionado.', 'Complete and save the billing details required for your selected country in Profile.'],
@@ -614,7 +618,7 @@ export default function PublicLiveCheckout({ user, selection, eligible, registra
           : billing.status === 'error' ? <p role="alert">{messages[billing.code]?.[en ? 1 : 0] || t('Não foi possível confirmar os dados de faturação. Atualize esta consulta antes de preparar o pagamento.', 'Billing details could not be confirmed. Refresh this check before preparing payment.')}</p>
             : <><p>{t('Antes de preparar o pagamento, complete e guarde no Perfil os dados necessários para emitir a fatura-recibo:', 'Before preparing payment, complete and save the details needed for the invoice-receipt in your Profile:')}</p>
               <ul>{(billing.issues.length ? billing.issues : ['billing-customer-fields-invalid']).map(issue => <li key={issue}>{(billingIssueMessages[issue] || billingIssueMessages['billing-customer-fields-invalid'])[en ? 1 : 0]}</li>)}</ul></>}
-        <Link to="/conta/perfil#faturacao">{t('Completar dados obrigatórios no Perfil', 'Complete required Profile details')}</Link>
+        <Link to={billing.issues.includes('profile-phone-required') ? '/conta/perfil#profile-phone' : '/conta/perfil#faturacao'}>{t('Completar dados obrigatórios no Perfil', 'Complete required Profile details')}</Link>
         <button type="button" disabled={billing.status === 'loading' || busy} onClick={() => { if (!working.current) readBilling(); }}>{t('Atualizar dados de faturação', 'Refresh billing details')}</button>
       </section>}
       {retrySource && <p role="status">{t('Está a preparar uma nova tentativa para um pedido encerrado sem pagamento. Reveja o valor, os dados de faturação e o número MB WAY antes de confirmar.', 'You are preparing another attempt for an order closed without payment. Review the amount, billing details and MB WAY number before confirming.')}</p>}
