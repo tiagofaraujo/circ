@@ -15,7 +15,7 @@ function request(body = { code }, options = {}) {
 }
 function fixture({ claims = {}, commitError = null, lostAck = false, date = time, capacityEnabled, seatsTaken = 0 } = {}) {
   const data = {
-    config: { enabled: true }, profile: { name: 'Pessoa Participante' }, registration: null,
+    config: { enabled: true }, profile: { name: 'Pessoa Participante', mobile: '+351 912 345 678' }, registration: null,
     voucher: { eventId: 'circ-2027', purchaseId: 'purchase', index: 0, companyName: 'Empresa Exemplo', unitAmountCents: 9500,
       status: 'available', redeemedBy: null, registrationId: null, redeemedAt: null, createdAt: '2026-11-01T12:00:00Z', updatedAt: '2026-11-01T12:00:00Z' },
     purchase: { eventId: 'circ-2027', company: { name: 'Empresa Exemplo', taxNumber: '123456789' }, quantity: 2,
@@ -71,6 +71,21 @@ test('a company voucher quote validates the allocation and never writes before c
   const repeatQuote = await f.api(request({ code }, { preview: true }), env);
   assert.equal(repeatQuote.status, 409);
   assert.deepEqual(await repeatQuote.json(), { error: 'company/existing' });
+});
+
+test('company vouchers require a contact before redemption without blocking an already redeemed voucher', async () => {
+  const f = fixture();
+  f.data.profile.mobile = '9145458';
+  const invalid = await f.api(request(), env);
+  assert.equal(invalid.status, 409);
+  assert.deepEqual(await invalid.json(), { error: 'profile-phone-required' });
+  assert.equal(f.commits(), 0);
+  f.data.profile.mobile = '+44 7700 900123';
+  assert.equal((await f.api(request(), env)).status, 200);
+  delete f.data.profile.mobile;
+  const duplicate = await f.api(request(), env);
+  assert.deepEqual(await duplicate.json(), { registrationId: 'circ-2027-alice', duplicate: true });
+  assert.equal(f.commits(), 1);
 });
 
 test('company quote distinguishes an absent code from invalid allocation and unavailable storage', async () => {

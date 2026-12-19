@@ -54,7 +54,7 @@ function fixture({ identity = owner, funding = 'credit', wallet = null, instrume
       const found = [...payments].find(([, row]) => row.data.kind === 'primary' && !row.data.registrationArchiveId);
       return found ? { id: found[0], ...snapshot(payments, found[0]) } : null;
     },
-    profile: async () => ({ data: { name: 'Participante Exemplo', taxNumber: '203821432', billingAddress: 'Rua Exemplo 1',
+    profile: async () => ({ data: { name: 'Participante Exemplo', mobile: '+351 912 345 678', taxNumber: '203821432', billingAddress: 'Rua Exemplo 1',
       billingPostalCode: '3000-001', billingCity: 'Coimbra', billingCountry: 'Portugal', ...billingProfile } }),
     context: async () => {
       const context = { uid: identity.sub, emailVerified: true, guards: [] };

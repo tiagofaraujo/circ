@@ -327,7 +327,7 @@ function discountCheckout(f) {
   });
   return {
     sentToProvider,
-    addParticipant: uid => f.put(`${root}/users/${uid}`, { name: 'Pessoa Modelo', taxNumber: '203821432',
+    addParticipant: uid => f.put(`${root}/users/${uid}`, { name: 'Pessoa Modelo', mobile: '+351 912 345 678', taxNumber: '203821432',
       billingAddress: 'Rua Modelo 1', billingPostalCode: '3030-471', billingCity: 'Coimbra', billingCountry: 'Portugal' }),
     verifyUls(uid, mec) {
       const eligibility = { userId: uid, eventId: 'circ-2027', mec, nameKey: 'PESSOA MODELO', method: 'mec-name-match' };

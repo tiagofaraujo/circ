@@ -18,6 +18,9 @@ const completeProfile = {
 };
 
 describe('getProfileCompletion', () => {
+  test('an incomplete contact does not count as a completed profile field', () => {
+    expect(getProfileCompletion({ ...completeProfile, mobile: '9145458' }).completed).toBe(13);
+  });
   test('foreign optional identifiers do not prevent completion, while Portuguese billing retains both requirements', () => {
     const profile = { ...completeProfile, taxNumber: '', billingPostalCode: '' };
     expect(getProfileCompletion({ ...profile, billingCountry: 'AE' }).percentage).toBe(100);

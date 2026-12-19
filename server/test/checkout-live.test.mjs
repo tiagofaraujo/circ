@@ -9,7 +9,7 @@ const env={FIREBASE_PROJECT_ID:'circ-coimbra',LIVE_CHECKOUT_ENABLED:'true',EUPAG
   TOCONLINE_OAUTH_CLIENT_SECRET:'secret',TOCONLINE_OAUTH_URL:'https://oauth.example.test',TOCONLINE_API_URL:'https://api.example.test/api',TOCONLINE_SESSION_KEY:'session-key'};
 const claims={sub:'admin',email:'circ.chuc@gmail.com',email_verified:true};
 const selection={profile:'external',congressMode:'onsite',morningCourse:false,afternoonCourse:false,dinnerQuantity:0};
-const profile={name:'Pessoa Teste',taxNumber:'203821432',billingAddress:'Rua Teste 1',billingPostalCode:'3030-471',billingCity:'Coimbra',billingCountry:'Portugal'};
+const profile={name:'Pessoa Teste',mobile:'+351 912 345 678',taxNumber:'203821432',billingAddress:'Rua Teste 1',billingPostalCode:'3030-471',billingCity:'Coimbra',billingCountry:'Portugal'};
 const capacityLimits={onsite:400,morningCourse:170,afternoonCourse:170};
 const capacityFor=(paid={})=>({limits:{...capacityLimits},paid:{onsite:0,morningCourse:0,afternoonCourse:0,...paid},
   remaining:Object.fromEntries(Object.entries(capacityLimits).map(([key,limit])=>[key,Math.max(0,limit-(paid[key]||0))]))});
@@ -70,6 +70,31 @@ test('minimum field readiness agrees with quote admission and never creates a pa
     assert.equal((await response.json()).error,field==='name'?'profile-incomplete':'billing-customer-unconfirmed');
     assert.equal(f.providerCalls(),0);assert.equal(f.reservations(),0);assert.equal(f.registration(),null);
   }
+});
+
+test('missing or incomplete contact blocks quotes and new orders, including after a valid quote',async()=>{
+  for(const mobile of [undefined,'','9145458','+351 9145458']){
+    const f=fixture(),q=await(await f.call('/quote',{selection})).json();
+    f.profile().mobile=mobile;
+    const readiness=await(await f.call('/billing-readiness')).json();
+    assert.equal(readiness.ready,false);assert.ok(readiness.issues.includes('profile-phone-required'));
+    for(const [path,input] of [['/quote',{selection}],['/orders',{id:ID,selection,stamp:q.stamp,billingStamp:q.billingStamp,method:'multibanco'}]]){
+      const response=await f.call(path,input);assert.equal(response.status,409);
+      assert.equal((await response.json()).error,'profile-phone-required');
+    }
+    assert.equal(f.providerCalls(),0);assert.equal(f.reservations(),0);
+  }
+});
+
+test('international contact is accepted and existing orders remain readable and idempotent after contact is removed',async()=>{
+  const f=fixture();f.profile().mobile='+44 7700 900123';
+  const q=await(await f.call('/quote',{selection})).json();
+  const input={id:ID,selection,stamp:q.stamp,billingStamp:q.billingStamp,method:'multibanco'};
+  assert.equal((await f.call('/orders',input)).status,201);
+  delete f.profile().mobile;
+  assert.equal((await f.call(`/orders/${ID}`)).status,200);
+  assert.equal((await f.call('/orders',input)).status,200);
+  assert.equal(f.providerCalls(),1);assert.equal(f.reservations(),1);
 });
 
 test('capacity summary exposes paid totals and vacancies independently of payment-provider activation',async()=>{

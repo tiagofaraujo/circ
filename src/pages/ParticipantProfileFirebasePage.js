@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { getProfileCompletion } from '../auth/profileCompletion';
+import { isValidParticipantPhone, participantPhoneHelp } from '../auth/participantPhone';
 import { billingCountryCode, billingCountryOptions } from '../data/billingCountries';
 import { loadParticipantProfileResult, saveParticipantProfile } from '../auth/profileStore';
 import { useUlsEligibility } from '../auth/ulsEligibilityStore';
@@ -67,6 +68,10 @@ export default function ParticipantProfileFirebasePage() {
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const phoneInput = useRef(null);
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const phoneInvalid = !isValidParticipantPhone(form.mobile);
+  const phoneHelp = participantPhoneHelp[isEnglish ? 'en' : 'pt'];
 
   const selectedProfession = useMemo(
     () => professionOptions.find(([value]) => value === form.profession),
@@ -84,6 +89,7 @@ export default function ParticipantProfileFirebasePage() {
     setSaving(false);
     setSaved(false);
     setSaveError('');
+    setPhoneTouched(false);
     setForm(emptyForm(user));
     loadParticipantProfileResult(user).then((result) => {
       if (!active) return;
@@ -115,6 +121,12 @@ export default function ParticipantProfileFirebasePage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (phoneInvalid) {
+      setPhoneTouched(true);
+      setSaved(false);
+      phoneInput.current?.focus();
+      return;
+    }
     const savingAccountUid = user?.uid || null;
     setSaving(true);
     setSaved(false);
@@ -185,8 +197,8 @@ export default function ParticipantProfileFirebasePage() {
 
       <section className="account-form-section participant-form-section">
         <p id="profile-payment-requirements">{isEnglish
-          ? 'Fields marked * are required before payment and invoice issuance: full name, billing address, city and country. For Portugal, a valid Portuguese tax number and postal code are also required. For other countries, enter your local tax identifier if you have one and postal code where applicable. You can save a partially completed profile and finish it later. The overall profile completion percentage includes other personal and professional details; it does not determine payment eligibility.'
-          : 'Os campos assinalados com * são necessários antes do pagamento e da emissão da fatura: nome completo, morada, localidade e país de faturação. Para Portugal, também são obrigatórios um NIF português válido e o código postal. Para outros países, indique a identificação fiscal local se a tiver e o código postal quando aplicável. Pode guardar o perfil parcialmente preenchido e completá-lo mais tarde. A percentagem de conclusão global inclui outros dados pessoais e profissionais; não é o critério para poder pagar.'}</p>
+          ? 'Full name and phone number are required to save your profile and complete registration. Before payment and invoice issuance, the billing address, city and country are also required. For Portugal, a valid Portuguese tax number and postal code are required. For other countries, enter your local tax identifier if you have one and postal code where applicable. You can complete the remaining details later. The overall profile completion percentage includes other personal and professional details; it does not determine payment eligibility.'
+          : 'O nome completo e o número de telefone são obrigatórios para guardar o perfil e concluir a inscrição. Antes do pagamento e da emissão da fatura, também são necessários a morada, a localidade e o país de faturação. Para Portugal, são obrigatórios um NIF português válido e o código postal. Para outros países, indique a identificação fiscal local se a tiver e o código postal quando aplicável. Pode completar os restantes dados mais tarde. A percentagem de conclusão global inclui outros dados pessoais e profissionais; não é o critério para poder pagar.'}</p>
         {visibleProfileLoadState === 'loading' ? <p role="status">{isEnglish ? 'Loading profile…' : 'A carregar perfil…'}</p> : visibleProfileLoadState === 'error' ? (
           <div role="alert" className="account-save-message account-save-message--error">
             <p>{isEnglish
@@ -265,7 +277,15 @@ export default function ParticipantProfileFirebasePage() {
               <label><span>Email</span><input name="email" type="email" value={form.email || ''} readOnly aria-readonly="true" /><small>{isEnglish ? 'The account email is managed in authentication.' : 'O email da conta é gerido pela autenticação.'}</small></label>
               <label><span>{isEnglish ? 'Date of birth' : 'Data de nascimento'}</span><input name="dateOfBirth" type="date" value={form.dateOfBirth || ''} onChange={updateField} /></label>
               <label><span>{isEnglish ? 'Gender' : 'Sexo / género'}</span><select name="gender" value={form.gender || ''} onChange={updateField}>{genderOptions.map(([value, pt, en]) => <option key={value || 'empty'} value={value}>{isEnglish ? en : pt}</option>)}</select></label>
-              <label><span>{isEnglish ? 'Mobile phone' : 'Telemóvel'}</span><input name="mobile" type="tel" autoComplete="tel" value={form.mobile || ''} onChange={updateField} placeholder="+351 9xx xxx xxx" /></label>
+              <label>
+                <span id="profile-phone-label">{isEnglish ? 'Phone number *' : 'Número de telefone *'}</span>
+                <input ref={phoneInput} id="profile-phone" name="mobile" type="tel" autoComplete="tel"
+                  required aria-required="true" maxLength="40" aria-labelledby="profile-phone-label"
+                  aria-describedby="profile-phone-help" aria-invalid={phoneTouched && phoneInvalid}
+                  value={form.mobile || ''} onChange={updateField} onBlur={() => setPhoneTouched(true)}
+                  onInvalid={() => setPhoneTouched(true)} placeholder="+351 912 345 678" />
+                <small id="profile-phone-help" role={phoneTouched && phoneInvalid ? 'alert' : undefined}>{phoneHelp}</small>
+              </label>
               <label><span>{isEnglish ? 'Country of residence' : 'País de residência'}</span><input name="country" autoComplete="country-name" value={form.country || ''} onChange={updateField} /></label>
             </div>
 

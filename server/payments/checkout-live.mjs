@@ -7,6 +7,7 @@ import { createEupagoLive } from './eupago-live.mjs';
 import { createStripeLive,stripeLiveConfiguration,safeLiveCheckoutUrl,STRIPE_LIVE_SESSION_ID } from './stripe-live.mjs';
 import { capacityDecision, selectionFootprint } from './paid-capacity.mjs';
 import { billingCustomerFromProfile } from './toconline-billing-customer.mjs';
+import { hasParticipantPhone } from '../../src/auth/participantPhone.js';
 import { buildLiveMultibancoFR } from './toconline-live-payload.mjs';
 import { livePaymentMethods, liveBankTransferAccount, MBWAY_APPROVAL_WINDOW_MS } from './live-payment-methods.mjs';
 import { fullyCoveredVoucherEntitlements, quotePrimary, quoteSupplementary, REGISTRATION_DISCOUNT_SCOPE } from './quote.mjs';
@@ -147,7 +148,8 @@ export function createCheckoutLiveApi({verify,tokenProvider=createPaymentsServic
       if(billingReading){
         const profile=await store.profile(),billing=billingCustomerFromProfile(profile.data);
         const name=typeof profile.data?.name==='string'?profile.data.name.replace(/\s+/g,' ').trim():'';
-        const issues=[...billing.issues,...(name.length<5||name.length>200?['profile-name-required']:[])];
+        const issues=[...billing.issues,...(name.length<5||name.length>200?['profile-name-required']:[]),
+          ...(!hasParticipantPhone(profile.data)?['profile-phone-required']:[])];
         return reply({ready:issues.length===0,issues});
       }
       if(capacityReading)return reply(await store.capacity());
@@ -338,6 +340,7 @@ export function createCheckoutLiveApi({verify,tokenProvider=createPaymentsServic
       context.guards.push(profile);
       const participantName=typeof profile.data?.name==='string'?profile.data.name.replace(/\s+/g,' ').trim():'';
       if(participantName.length<5||participantName.length>200)fail('profile-incomplete',409);
+      if(!hasParticipantPhone(profile.data))fail('profile-phone-required',409);
       if (!noPaymentDue) buildLiveMultibancoFR({orderId:creating?data.id:'11111111-1111-4111-8111-111111111111',quote,billing,paymentDate:now().slice(0,10)});
       await checkQuoteCapacity(store, quote.selection, capacityEnabled);
       const currentQuoteStamp = quoteStamp(quote, discountVoucher?.hash, organizerVoucher?.hash);

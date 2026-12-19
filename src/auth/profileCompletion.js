@@ -1,4 +1,5 @@
 import { billingCountryCode } from '../data/billingCountries';
+import { isValidParticipantPhone } from './participantPhone';
 
 function firstFilled(...values) {
   return values.find((value) => String(value ?? '').trim().length > 0);
@@ -113,7 +114,7 @@ export function getProfileCompletion(profile = {}) {
     normalized.dateOfBirth,
     normalized.gender,
     ...(!foreignBilling || normalized.taxNumber ? [normalized.taxNumber] : []),
-    normalized.mobile,
+    isValidParticipantPhone(normalized.mobile) ? normalized.mobile : '',
     countryValue,
   ];
   const professionalFields = [professionValue, normalized.institution];

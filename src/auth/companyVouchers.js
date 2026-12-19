@@ -18,6 +18,7 @@ export function companyError(error) {
     'company/registration-not-open': 'As inscrições com voucher abrem a 15 de novembro de 2026, às 00h00 de Lisboa.',
     'company/existing': 'Já existe uma inscrição nesta conta. Contacte a organização.',
     'company/profile': 'Guarde o nome completo no perfil antes de continuar.',
+    'profile-phone-required': 'Guarde um número de telefone válido no Perfil antes de continuar.',
     'company/auth': 'Entre na sua conta e confirme o email.',
     'company/details': 'Verifique os dados da empresa, a quantidade e o preço por inscrição.',
     'company/conflict': 'O registo foi alterado. Atualize a lista antes de continuar.',
